@@ -30,8 +30,7 @@ Window {
         SpeechBubble {
             id: speechBubble
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 6
+            y: buddy.buddyY < 0 ? 244 : 6
             text: buddy.quipText
             shown: buddy.bubbleVisible
             onClicked: buddy.dismissBubble()
@@ -104,8 +103,7 @@ Window {
         FocusPill {
             id: focusPill
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 6
+            y: (buddy.bubbleVisible && buddy.buddyY < 0) ? 328 : 246
             timerText: buddy.timerText
             running: buddy.timerRunning
             phase: buddy.focusPhase

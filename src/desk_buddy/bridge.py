@@ -134,9 +134,13 @@ class CompanionBridge(QObject):
     # --- QML Slots ---
     @Slot(float, float)
     def setScreenBounds(self, width: float, height: float) -> None:
-        max_x = max(0.0, width - self.STAGE_WIDTH)
-        max_y = max(0.0, height - self.STAGE_HEIGHT)
-        self._walker.set_bounds(0.0, 0.0, max_x, max_y)
+        # Mascot sits at (58..202, 84..238) inside the 260x290 stage;
+        # allow negative stage offsets so the mascot can reach all screen edges.
+        min_x = -54.0
+        min_y = -84.0
+        max_x = max(min_x, width - 206.0)
+        max_y = max(min_y, height - 244.0)
+        self._walker.set_bounds(min_x, min_y, max_x, max_y)
         self.positionChanged.emit()
         self.maskUpdateRequested.emit()
 

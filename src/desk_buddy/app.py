@@ -77,7 +77,7 @@ def main() -> int:
 
     screen = app.primaryScreen()
     if screen is not None:
-        geom = screen.availableGeometry()
+        geom = screen.geometry()
         window.setProperty("x", geom.x())
         window.setProperty("y", geom.y())
         window.setProperty("width", geom.width())
@@ -89,9 +89,11 @@ def main() -> int:
         by = int(round(bridge.buddyY))
         region = QRegion(QRect(bx + 54, by + 80, 152, 166))
         if bridge.bubbleVisible:
-            region = region.united(QRect(bx + 8, by + 2, 244, 82))
+            bubble_y = by + (242 if by < 0 else 2)
+            region = region.united(QRect(bx + 8, bubble_y, 244, 82))
         if bridge.hovered or bridge.timerRunning:
-            region = region.united(QRect(bx + 36, by + 242, 188, 46))
+            pill_y = by + (242 if not (bridge.bubbleVisible and by < 0) else 326)
+            region = region.united(QRect(bx + 36, pill_y, 188, 46))
         window.setMask(region)
 
     bridge.maskUpdateRequested.connect(_update_mask)
