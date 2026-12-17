@@ -12,6 +12,7 @@ class Mood(str, Enum):
     """Supported companion visual and behavioral states."""
 
     IDLE = "idle"
+    WALKING = "walking"
     HAPPY = "happy"
     PETTED = "petted"
     FOCUSING = "focusing"
@@ -30,6 +31,7 @@ class CompanionContext:
     focus_phase: str = "focus"  # "focus" | "short_break" | "long_break"
     music_playing: bool = False
     system_overloaded: bool = False
+    walking: bool = False
 
 
 class MoodStateMachine:
@@ -78,6 +80,9 @@ class MoodStateMachine:
 
         if self._context.music_playing:
             return Mood.JAMMING
+
+        if self._context.walking:
+            return Mood.WALKING
 
         return Mood.IDLE
 

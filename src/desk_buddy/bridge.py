@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
-from .core import FocusPhase, FocusTimer, Mood, MoodStateMachine, QuipCatalog
+from .core import DesktopWalker, FocusPhase, FocusTimer, Mood, MoodStateMachine, QuipCatalog
 from .system import NotificationClient
 
 
 class CompanionBridge(QObject):
-    """Exposes companion mood, focus timer, and actions to QML."""
+    """Exposes companion mood, position, focus timer, and actions to QML."""
 
     moodChanged = Signal()
     quipChanged = Signal()
@@ -17,7 +17,14 @@ class CompanionBridge(QObject):
     timerChanged = Signal()
     statsChanged = Signal()
     mutedChanged = Signal()
+    positionChanged = Signal()
+    walkStateChanged = Signal()
+    hoveredChanged = Signal()
+    maskUpdateRequested = Signal()
     visibilityRequested = Signal(bool)
+
+    STAGE_WIDTH = 260
+    STAGE_HEIGHT = 290
 
     def __init__(
         self,
@@ -29,6 +36,7 @@ class CompanionBridge(QObject):
         self._timer = FocusTimer()
         self._quips = QuipCatalog()
         self._notifier = notifier or NotificationClient()
+        self._walker = DesktopWalker(x=240.0, y=220.0)
 
         self._mood: str = self._sm.mood.value
         self._quip_text: str = ""
@@ -37,11 +45,18 @@ class CompanionBridge(QObject):
         self._cpu_percent: float = 0.0
         self._mem_percent: float = 0.0
         self._muted: bool = False
+        self._hovered: bool = False
+        self._dragging: bool = False
 
         self._tick_timer = QTimer(self)
         self._tick_timer.setInterval(1000)
         self._tick_timer.timeout.connect(self._on_second_tick)
         self._tick_timer.start()
+
+        self._walk_timer = QTimer(self)
+        self._walk_timer.setInterval(33)
+        self._walk_timer.timeout.connect(self._on_walk_step)
+        self._walk_timer.start()
 
         self._bubble_timer = QTimer(self)
         self._bubble_timer.setSingleShot(True)
@@ -96,7 +111,64 @@ class CompanionBridge(QObject):
     def muted(self) -> bool:
         return self._muted
 
+    @Property(float, notify=positionChanged)
+    def buddyX(self) -> float:
+        return self._walker.x
+
+    @Property(float, notify=positionChanged)
+    def buddyY(self) -> float:
+        return self._walker.y
+
+    @Property(bool, notify=positionChanged)
+    def facingRight(self) -> bool:
+        return self._walker.facing_right
+
+    @Property(bool, notify=walkStateChanged)
+    def walkEnabled(self) -> bool:
+        return self._walker.enabled
+
+    @Property(bool, notify=hoveredChanged)
+    def hovered(self) -> bool:
+        return self._hovered
+
     # --- QML Slots ---
+    @Slot(float, float)
+    def setScreenBounds(self, width: float, height: float) -> None:
+        max_x = max(0.0, width - self.STAGE_WIDTH)
+        max_y = max(0.0, height - self.STAGE_HEIGHT)
+        self._walker.set_bounds(0.0, 0.0, max_x, max_y)
+        self.positionChanged.emit()
+        self.maskUpdateRequested.emit()
+
+    @Slot(float, float)
+    def moveTo(self, x: float, y: float) -> None:
+        self._walker.set_position(x, y, pause_seconds=3.5)
+        self._sm.update_context(walking=False)
+        self._sync_mood()
+        self.positionChanged.emit()
+        self.maskUpdateRequested.emit()
+
+    @Slot(bool)
+    def setDragActive(self, active: bool) -> None:
+        self._dragging = active
+        self._update_walk_pause()
+
+    @Slot(bool)
+    def setHovered(self, hovered: bool) -> None:
+        if self._hovered != hovered:
+            self._hovered = hovered
+            self.hoveredChanged.emit()
+            self.maskUpdateRequested.emit()
+            self._update_walk_pause()
+
+    @Slot(result=bool)
+    def toggleWalk(self) -> bool:
+        self._walker.set_enabled(not self._walker.enabled)
+        self._sm.update_context(walking=self._walker.is_walking)
+        self.walkStateChanged.emit()
+        self._sync_mood()
+        return self._walker.enabled
+
     @Slot()
     def poke(self) -> None:
         accepted, _ = self._sm.trigger_poke()
@@ -122,7 +194,9 @@ class CompanionBridge(QObject):
             focus_running=running,
             focus_phase=self._timer.phase.value,
         )
+        self._update_walk_pause()
         self.timerChanged.emit()
+        self.maskUpdateRequested.emit()
         self._sync_mood()
         if running and not self._muted:
             self.show_quip(self._quips.pick("focus_start"))
@@ -135,7 +209,9 @@ class CompanionBridge(QObject):
             focus_running=False,
             focus_phase=self._timer.phase.value,
         )
+        self._update_walk_pause()
         self.timerChanged.emit()
+        self.maskUpdateRequested.emit()
         self._sync_mood()
 
     @Slot()
@@ -145,7 +221,9 @@ class CompanionBridge(QObject):
             focus_running=False,
             focus_phase=next_phase.value,
         )
+        self._update_walk_pause()
         self.timerChanged.emit()
+        self.maskUpdateRequested.emit()
         self._sync_mood()
 
     @Slot()
@@ -153,6 +231,7 @@ class CompanionBridge(QObject):
         if self._bubble_visible:
             self._bubble_visible = False
             self.bubbleVisibleChanged.emit()
+            self.maskUpdateRequested.emit()
 
     @Slot()
     def hideOverlay(self) -> None:
@@ -162,6 +241,7 @@ class CompanionBridge(QObject):
     def toggleMute(self) -> bool:
         self._muted = not self._muted
         self._sm.update_context(muted=self._muted)
+        self._update_walk_pause()
         self.mutedChanged.emit()
         self._sync_mood()
         if self._muted:
@@ -208,7 +288,24 @@ class CompanionBridge(QObject):
         if not self._bubble_visible:
             self._bubble_visible = True
             self.bubbleVisibleChanged.emit()
+            self.maskUpdateRequested.emit()
         self._bubble_timer.start()
+
+    def _update_walk_pause(self) -> None:
+        should_pause = self._dragging or self._hovered or self._muted or self._timer.running
+        self._walker.set_paused(should_pause)
+        if should_pause:
+            self._sm.update_context(walking=False)
+            self._sync_mood()
+
+    def _on_walk_step(self) -> None:
+        changed = self._walker.step(0.033)
+        if not changed:
+            return
+        self._sm.update_context(walking=self._walker.is_walking)
+        self.positionChanged.emit()
+        self.maskUpdateRequested.emit()
+        self._sync_mood()
 
     def _on_second_tick(self) -> None:
         if not self._timer.running:

@@ -20,6 +20,9 @@ class TestMoodStateMachine(unittest.TestCase):
         sm = MoodStateMachine(clock=clock, reaction_duration_s=3.0)
         self.assertEqual(sm.mood, Mood.IDLE)
 
+        sm.update_context(walking=True)
+        self.assertEqual(sm.mood, Mood.WALKING)
+
         sm.update_context(music_playing=True)
         self.assertEqual(sm.mood, Mood.JAMMING)
 

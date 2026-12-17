@@ -36,6 +36,9 @@ class TrayController(QObject):
         on_toggle_focus: Callable[[], None],
         on_skip_phase: Callable[[], None],
         on_toggle_mute: Callable[[], bool],
+        on_toggle_walk: Callable[[], bool],
+        on_toggle_pin: Callable[[], bool],
+        initial_pin_state: bool,
         on_quit: Callable[[], None],
         parent: QObject | None = None,
     ) -> None:
@@ -62,10 +65,32 @@ class TrayController(QObject):
 
         self._mute_action.triggered.connect(_handle_mute)
 
+        self._walk_action = QAction("Walk Around", menu)
+        self._walk_action.setCheckable(True)
+        self._walk_action.setChecked(True)
+
+        def _handle_walk() -> None:
+            walking = on_toggle_walk()
+            self._walk_action.setChecked(walking)
+
+        self._walk_action.triggered.connect(_handle_walk)
+
+        self._pin_action = QAction("Pin Above All Windows", menu)
+        self._pin_action.setCheckable(True)
+        self._pin_action.setChecked(initial_pin_state)
+
+        def _handle_pin() -> None:
+            pinned = on_toggle_pin()
+            self._pin_action.setChecked(pinned)
+
+        self._pin_action.triggered.connect(_handle_pin)
+
         self._quit_action = QAction("Quit DeskBuddy", menu)
         self._quit_action.triggered.connect(on_quit)
 
         menu.addAction(self._show_action)
+        menu.addAction(self._walk_action)
+        menu.addAction(self._pin_action)
         menu.addSeparator()
         menu.addAction(self._focus_action)
         menu.addAction(self._skip_action)

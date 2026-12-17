@@ -3,14 +3,12 @@ import QtQuick.Controls
 
 Window {
     id: root
-    width: 260
-    height: 290
+    width: 1280
+    height: 720
     visible: true
     color: "transparent"
     title: "DeskBuddy"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-
-    property bool hovered: false
 
     Shortcut {
         sequence: "Escape"
@@ -18,12 +16,15 @@ Window {
     }
 
     Item {
-        id: container
-        anchors.fill: parent
+        id: buddyStage
+        x: buddy.buddyX
+        y: buddy.buddyY
+        width: 260
+        height: 290
 
         HoverHandler {
-            id: rootHover
-            onHoveredChanged: root.hovered = hovered
+            id: stageHover
+            onHoveredChanged: buddy.setHovered(hovered)
         }
 
         SpeechBubble {
@@ -40,17 +41,20 @@ Window {
             id: mascot
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: 86
+            anchors.topMargin: 84
             mood: buddy.mood
+            facingRight: buddy.facingRight
 
             MouseArea {
                 id: mascotMouse
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 hoverEnabled: true
-                cursorShape: Qt.OpenHandCursor
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
 
-                property point pressPos: Qt.point(0, 0)
+                property point pressStagePos: Qt.point(0, 0)
+                property real startBuddyX: 0
+                property real startBuddyY: 0
                 property bool dragStarted: false
 
                 onPressed: function(mouse) {
@@ -58,22 +62,30 @@ Window {
                         contextMenu.popup()
                         return
                     }
-                    pressPos = Qt.point(mouse.x, mouse.y)
+                    var globalPt = mascotMouse.mapToItem(null, mouse.x, mouse.y)
+                    pressStagePos = globalPt
+                    startBuddyX = buddy.buddyX
+                    startBuddyY = buddy.buddyY
                     dragStarted = false
+                    buddy.setDragActive(true)
                 }
 
                 onPositionChanged: function(mouse) {
-                    if ((mouse.buttons & Qt.LeftButton) && !dragStarted) {
-                        var dx = mouse.x - pressPos.x
-                        var dy = mouse.y - pressPos.y
-                        if (dx * dx + dy * dy > 36) {
-                            dragStarted = true
-                            root.startSystemMove()
-                        }
+                    if (!(mouse.buttons & Qt.LeftButton))
+                        return
+                    var globalPt = mascotMouse.mapToItem(null, mouse.x, mouse.y)
+                    var dx = globalPt.x - pressStagePos.x
+                    var dy = globalPt.y - pressStagePos.y
+                    if (!dragStarted && (dx * dx + dy * dy > 16)) {
+                        dragStarted = true
+                    }
+                    if (dragStarted) {
+                        buddy.moveTo(startBuddyX + dx, startBuddyY + dy)
                     }
                 }
 
-                onClicked: function(mouse) {
+                onReleased: function(mouse) {
+                    buddy.setDragActive(false)
                     if (mouse.button === Qt.LeftButton && !dragStarted) {
                         mascot.playBounce()
                         buddy.poke()
@@ -93,17 +105,22 @@ Window {
             id: focusPill
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 8
+            anchors.bottomMargin: 6
             timerText: buddy.timerText
             running: buddy.timerRunning
             phase: buddy.focusPhase
-            shown: root.hovered || buddy.timerRunning
+            shown: buddy.hovered || buddy.timerRunning
             onToggleClicked: buddy.toggleFocus()
             onResetClicked: buddy.resetFocus()
         }
 
         Menu {
             id: contextMenu
+            MenuItem {
+                text: buddy.walkEnabled ? "Pause Walking" : "Walk Around"
+                onTriggered: buddy.toggleWalk()
+            }
+            MenuSeparator {}
             MenuItem {
                 text: buddy.timerRunning ? "Pause Focus" : "Start Focus"
                 onTriggered: buddy.toggleFocus()
