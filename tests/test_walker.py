@@ -53,6 +53,21 @@ class TestDesktopWalker(unittest.TestCase):
         self.assertFalse(walker.step(0.1))
         self.assertFalse(walker.is_walking)
 
+    def test_bottom_patrol_and_sit_modes(self) -> None:
+        clock = FakeClock()
+        walker = DesktopWalker(x=50.0, y=50.0, clock=clock, rng=random.Random(5))
+        walker.set_bounds(0.0, 0.0, 400.0, 300.0)
+        walker.set_move_mode("bottom_patrol")
+        self.assertEqual(walker.y, 300.0)
+
+        clock.advance(3.0)
+        walker.step(0.1)
+        self.assertEqual(walker.target_y, 300.0)
+
+        walker.set_move_mode("sit")
+        self.assertFalse(walker.enabled)
+        self.assertFalse(walker.is_walking)
+
 
 if __name__ == "__main__":
     unittest.main()

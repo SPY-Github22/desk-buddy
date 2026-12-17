@@ -1,6 +1,8 @@
+from pathlib import Path
+import tempfile
 import unittest
 
-from desk_buddy.system.proc_monitor import parse_meminfo, parse_proc_stat
+from desk_buddy.system.proc_monitor import parse_meminfo, parse_proc_stat, read_battery_percent
 
 
 class TestProcParsers(unittest.TestCase):
@@ -20,6 +22,15 @@ class TestProcParsers(unittest.TestCase):
         zero_total = "MemTotal: 0 kB\nMemAvailable: 100 kB\n"
         self.assertEqual(parse_meminfo(zero_total), 0.0)
         self.assertEqual(parse_meminfo(""), 0.0)
+
+    def test_read_battery_percent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            self.assertEqual(read_battery_percent(base), -1)
+            bat = base / "BAT0"
+            bat.mkdir()
+            (bat / "capacity").write_text("87\n", encoding="utf-8")
+            self.assertEqual(read_battery_percent(base), 87)
 
 
 if __name__ == "__main__":

@@ -2,10 +2,14 @@ import QtQuick
 
 Item {
     id: mascotRoot
-    width: 144
-    height: 154
+    width: 160 * scaleFactor
+    height: 176 * scaleFactor
 
     property string mood: "idle"
+    property string skin: "cat"         // "cat" | "fox" | "spirit" | "bot"
+    property string theme: "sakura"     // "mint" | "sakura" | "lavender" | "sky" | "sunset"
+    property string accessory: "headphones" // "none" | "headphones" | "glasses" | "bow" | "halo"
+    property real scaleFactor: 1.0
     property bool facingRight: true
     property bool blinking: false
     property real walkPhase: 0.0
@@ -15,34 +19,37 @@ Item {
         bounceAnim.restart()
     }
 
-    function bodyColorForMood(m) {
-        if (m === "happy" || m === "petted") return "#6EE7B7"
-        if (m === "focusing") return "#7DD3FC"
-        if (m === "break_time") return "#FDE68A"
-        if (m === "jamming") return "#C4B5FD"
-        if (m === "overloaded") return "#FCA5A5"
-        if (m === "sleeping") return "#94A3B8"
-        return "#5EEAD4"
+    function primaryColor() {
+        if (mood === "sleeping") return "#CBD5E1"
+        if (mood === "overloaded") return "#FECACA"
+        if (theme === "mint") return "#A7F3D0"
+        if (theme === "lavender") return "#DDD6FE"
+        if (theme === "sky") return "#BAE6FD"
+        if (theme === "sunset") return "#FDE68A"
+        return "#FBCFE8" // sakura
     }
 
-    function borderColorForMood(m) {
-        if (m === "happy" || m === "petted") return "#059669"
-        if (m === "focusing") return "#0284C7"
-        if (m === "break_time") return "#D97706"
-        if (m === "jamming") return "#7C3AED"
-        if (m === "overloaded") return "#DC2626"
-        if (m === "sleeping") return "#475569"
-        return "#0F766E"
+    function accentColor() {
+        if (mood === "sleeping") return "#64748B"
+        if (mood === "overloaded") return "#EF4444"
+        if (theme === "mint") return "#10B981"
+        if (theme === "lavender") return "#8B5CF6"
+        if (theme === "sky") return "#0284C7"
+        if (theme === "sunset") return "#F59E0B"
+        return "#EC4899" // sakura
     }
 
-    function limbColorForMood(m) {
-        if (m === "happy" || m === "petted") return "#34D399"
-        if (m === "focusing") return "#38BDF8"
-        if (m === "break_time") return "#FBBF24"
-        if (m === "jamming") return "#A78BFA"
-        if (m === "overloaded") return "#F87171"
-        if (m === "sleeping") return "#64748B"
-        return "#2DD4BF"
+    function outlineColor() {
+        if (mood === "sleeping") return "#475569"
+        if (mood === "overloaded") return "#B91C1C"
+        return "#1E293B"
+    }
+
+    function outfitColor() {
+        if (mood === "focusing") return "#38BDF8"
+        if (mood === "jamming") return "#A78BFA"
+        if (mood === "break_time") return "#FBBF24"
+        return accentColor()
     }
 
     readonly property bool isWalking: mood === "walking"
@@ -52,18 +59,16 @@ Item {
     readonly property real jamAngle: isJamming ? Math.sin(walkPhase * Math.PI * 2) * 22 : 0
     readonly property real faceShiftX: isWalking ? (facingRight ? 5 : -5) : lookOffsetX
 
-    // Continuous phase driver for walking, jamming, and waving
     NumberAnimation on walkPhase {
         from: 0.0
         to: 1.0
-        duration: mascotRoot.isJamming ? 650 : 720
+        duration: mascotRoot.isJamming ? 620 : 700
         loops: Animation.Infinite
         running: mascotRoot.isWalking || mascotRoot.isJamming || mascotRoot.isHappy
     }
 
-    // Periodic eye blink
     Timer {
-        interval: 3400
+        interval: 3200
         running: mascotRoot.mood !== "sleeping" && mascotRoot.mood !== "petted" && mascotRoot.mood !== "happy"
         repeat: true
         onTriggered: blinkTimer.restart()
@@ -71,13 +76,12 @@ Item {
 
     Timer {
         id: blinkTimer
-        interval: 140
+        interval: 130
         onRunningChanged: mascotRoot.blinking = running
     }
 
-    // Occasional idle eye glance
     Timer {
-        interval: 2600
+        interval: 2500
         running: mascotRoot.mood === "idle"
         repeat: true
         onTriggered: {
@@ -94,16 +98,16 @@ Item {
             target: bodyWrapper
             property: "y"
             from: 0
-            to: mascotRoot.isJamming ? -7 : (mascotRoot.isWalking ? -4 : -3)
-            duration: mascotRoot.isJamming ? 320 : (mascotRoot.isWalking ? 180 : 1400)
+            to: mascotRoot.isJamming ? -6 : (mascotRoot.isWalking ? -4 : -2.5)
+            duration: mascotRoot.isJamming ? 310 : (mascotRoot.isWalking ? 175 : 1350)
             easing.type: Easing.InOutSine
         }
         NumberAnimation {
             target: bodyWrapper
             property: "y"
-            from: mascotRoot.isJamming ? -7 : (mascotRoot.isWalking ? -4 : -3)
+            from: mascotRoot.isJamming ? -6 : (mascotRoot.isWalking ? -4 : -2.5)
             to: 0
-            duration: mascotRoot.isJamming ? 320 : (mascotRoot.isWalking ? 180 : 1400)
+            duration: mascotRoot.isJamming ? 310 : (mascotRoot.isWalking ? 175 : 1350)
             easing.type: Easing.InOutSine
         }
     }
@@ -111,455 +115,554 @@ Item {
     SequentialAnimation {
         id: bounceAnim
         ParallelAnimation {
-            NumberAnimation { target: bodyScale; property: "xScale"; to: 1.15; duration: 90; easing.type: Easing.OutQuad }
-            NumberAnimation { target: bodyScale; property: "yScale"; to: 0.85; duration: 90; easing.type: Easing.OutQuad }
+            NumberAnimation { target: bodyScale; property: "xScale"; to: 1.13; duration: 85; easing.type: Easing.OutQuad }
+            NumberAnimation { target: bodyScale; property: "yScale"; to: 0.87; duration: 85; easing.type: Easing.OutQuad }
         }
         ParallelAnimation {
-            NumberAnimation { target: bodyScale; property: "xScale"; to: 0.94; duration: 110; easing.type: Easing.OutQuad }
-            NumberAnimation { target: bodyScale; property: "yScale"; to: 1.08; duration: 110; easing.type: Easing.OutQuad }
+            NumberAnimation { target: bodyScale; property: "xScale"; to: 0.95; duration: 105; easing.type: Easing.OutQuad }
+            NumberAnimation { target: bodyScale; property: "yScale"; to: 1.06; duration: 105; easing.type: Easing.OutQuad }
         }
         ParallelAnimation {
-            NumberAnimation { target: bodyScale; property: "xScale"; to: 1.0; duration: 140; easing.type: Easing.OutBack }
-            NumberAnimation { target: bodyScale; property: "yScale"; to: 1.0; duration: 140; easing.type: Easing.OutBack }
+            NumberAnimation { target: bodyScale; property: "xScale"; to: 1.0; duration: 130; easing.type: Easing.OutBack }
+            NumberAnimation { target: bodyScale; property: "yScale"; to: 1.0; duration: 130; easing.type: Easing.OutBack }
         }
     }
 
-    // Ground shadow
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 4
-        width: 82
-        height: 12
-        radius: 6
-        color: "#44000000"
-    }
-
+    // Scalable 160x176 canvas
     Item {
-        id: bodyWrapper
-        width: parent.width
-        height: parent.height
-
+        width: 160
+        height: 176
         transform: Scale {
-            id: bodyScale
-            origin.x: mascotRoot.width / 2
-            origin.y: mascotRoot.height - 14
+            xScale: mascotRoot.scaleFactor
+            yScale: mascotRoot.scaleFactor
+            origin.x: 0
+            origin.y: 0
         }
 
-        // Left Leg + Foot
-        Item {
-            x: 46
-            y: 106
-            width: 18
-            height: 38
-            transformOrigin: Item.Top
-            rotation: mascotRoot.isWalking ? mascotRoot.strideAngle : (mascotRoot.isJamming ? -8 : 0)
-
-            Rectangle {
-                x: 3
-                y: 0
-                width: 12
-                height: 28
-                radius: 6
-                color: mascotRoot.limbColorForMood(mascotRoot.mood)
-                border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-                border.width: 2.5
-            }
-            Rectangle {
-                x: mascotRoot.facingRight ? 2 : -2
-                y: 24
-                width: 18
-                height: 11
-                radius: 5.5
-                color: mascotRoot.borderColorForMood(mascotRoot.mood)
-            }
-        }
-
-        // Right Leg + Foot
-        Item {
-            x: 80
-            y: 106
-            width: 18
-            height: 38
-            transformOrigin: Item.Top
-            rotation: mascotRoot.isWalking ? -mascotRoot.strideAngle : (mascotRoot.isJamming ? 8 : 0)
-
-            Rectangle {
-                x: 3
-                y: 0
-                width: 12
-                height: 28
-                radius: 6
-                color: mascotRoot.limbColorForMood(mascotRoot.mood)
-                border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-                border.width: 2.5
-            }
-            Rectangle {
-                x: mascotRoot.facingRight ? 2 : -2
-                y: 24
-                width: 18
-                height: 11
-                radius: 5.5
-                color: mascotRoot.borderColorForMood(mascotRoot.mood)
-            }
-        }
-
-        // Left Arm + Hand
-        Item {
-            x: 16
-            y: 62
-            width: 14
-            height: 36
-            transformOrigin: Item.Top
-            rotation: {
-                if (mascotRoot.isHappy) return 125 + Math.sin(mascotRoot.walkPhase * Math.PI * 2) * 18
-                if (mascotRoot.isJamming) return 70 + mascotRoot.jamAngle
-                if (mascotRoot.isWalking) return -mascotRoot.strideAngle
-                if (mascotRoot.mood === "overloaded") return 35
-                if (mascotRoot.mood === "focusing") return -14
-                return 14
-            }
-
-            Rectangle {
-                x: 1
-                y: 0
-                width: 12
-                height: 30
-                radius: 6
-                color: mascotRoot.limbColorForMood(mascotRoot.mood)
-                border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-                border.width: 2.5
-            }
-            Rectangle {
-                x: 0
-                y: 24
-                width: 14
-                height: 12
-                radius: 6
-                color: mascotRoot.bodyColorForMood(mascotRoot.mood)
-                border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-                border.width: 2
-            }
-        }
-
-        // Right Arm + Hand
-        Item {
-            x: 114
-            y: 62
-            width: 14
-            height: 36
-            transformOrigin: Item.Top
-            rotation: {
-                if (mascotRoot.isHappy) return -125 - Math.sin(mascotRoot.walkPhase * Math.PI * 2) * 18
-                if (mascotRoot.isJamming) return -70 - mascotRoot.jamAngle
-                if (mascotRoot.isWalking) return mascotRoot.strideAngle
-                if (mascotRoot.mood === "overloaded") return -35
-                if (mascotRoot.mood === "focusing") return 14
-                return -14
-            }
-
-            Rectangle {
-                x: 1
-                y: 0
-                width: 12
-                height: 30
-                radius: 6
-                color: mascotRoot.limbColorForMood(mascotRoot.mood)
-                border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-                border.width: 2.5
-            }
-            Rectangle {
-                x: 0
-                y: 24
-                width: 14
-                height: 12
-                radius: 6
-                color: mascotRoot.bodyColorForMood(mascotRoot.mood)
-                border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-                border.width: 2
-            }
-        }
-
-        // Ears / antenna nubs
+        // Ground shadow
         Rectangle {
-            x: 32
-            y: 18
-            width: 22
-            height: 28
-            radius: 11
-            rotation: -18
-            color: mascotRoot.bodyColorForMood(mascotRoot.mood)
-            border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-            border.width: 3
-        }
-        Rectangle {
-            x: 90
-            y: 18
-            width: 22
-            height: 28
-            radius: 11
-            rotation: 18
-            color: mascotRoot.bodyColorForMood(mascotRoot.mood)
-            border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-            border.width: 3
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 4
+            width: 78
+            height: 11
+            radius: 5.5
+            color: "#44000000"
         }
 
-        // Main Body
-        Rectangle {
-            id: mainBody
-            x: 24
-            y: 28
-            width: 96
-            height: 84
-            radius: 40
-            color: mascotRoot.bodyColorForMood(mascotRoot.mood)
-            border.color: mascotRoot.borderColorForMood(mascotRoot.mood)
-            border.width: 3
+        Item {
+            id: bodyWrapper
+            width: parent.width
+            height: parent.height
 
-            Behavior on color { ColorAnimation { duration: 250 } }
-            Behavior on border.color { ColorAnimation { duration: 250 } }
-
-            // Soft highlight
-            Rectangle {
-                x: 16
-                y: 10
-                width: 28
-                height: 12
-                radius: 6
-                rotation: -15
-                color: "#55FFFFFF"
+            transform: Scale {
+                id: bodyScale
+                origin.x: 80
+                origin.y: 162
             }
 
-            // Face Group (shifts slightly toward look/walk direction)
+            // Tail (for cat & fox)
+            Rectangle {
+                visible: mascotRoot.skin === "cat" || mascotRoot.skin === "fox"
+                x: mascotRoot.facingRight ? 26 : 112
+                y: 116
+                width: mascotRoot.skin === "fox" ? 30 : 22
+                height: mascotRoot.skin === "fox" ? 16 : 11
+                radius: 8
+                rotation: (mascotRoot.facingRight ? -28 : 28) + (mascotRoot.isWalking ? mascotRoot.strideAngle * 0.4 : 0)
+                color: mascotRoot.skin === "fox" ? mascotRoot.accentColor() : mascotRoot.primaryColor()
+                border.color: mascotRoot.outlineColor()
+                border.width: 2.5
+            }
+
+            // Left Leg + Shoe
             Item {
-                id: faceGroup
-                x: mascotRoot.faceShiftX
-                y: 0
-                width: parent.width
-                height: parent.height
+                x: 56
+                y: 132
+                width: 18
+                height: 36
+                transformOrigin: Item.Top
+                rotation: mascotRoot.isWalking ? mascotRoot.strideAngle : (mascotRoot.isJamming ? -8 : 0)
 
-                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutQuad } }
-
-                // Focused Eyebrows
                 Rectangle {
-                    visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "overloaded"
-                    x: 21
-                    y: 22
-                    width: 16
-                    height: 3
-                    radius: 1.5
-                    rotation: mascotRoot.mood === "focusing" ? 16 : -18
-                    color: "#0F172A"
+                    x: 4
+                    y: 0
+                    width: 10
+                    height: 24
+                    radius: 5
+                    color: mascotRoot.primaryColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2.5
                 }
                 Rectangle {
-                    visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "overloaded"
-                    x: 59
-                    y: 22
-                    width: 16
-                    height: 3
-                    radius: 1.5
-                    rotation: mascotRoot.mood === "focusing" ? -16 : 18
-                    color: "#0F172A"
+                    x: mascotRoot.facingRight ? 2 : -2
+                    y: 21
+                    width: 17
+                    height: 11
+                    radius: 5.5
+                    color: mascotRoot.outlineColor()
                 }
+            }
 
-                // Left Eye (adapts to mood)
-                Item {
-                    x: 23
-                    y: 28
-                    width: 14
-                    height: 16
+            // Right Leg + Shoe
+            Item {
+                x: 86
+                y: 132
+                width: 18
+                height: 36
+                transformOrigin: Item.Top
+                rotation: mascotRoot.isWalking ? -mascotRoot.strideAngle : (mascotRoot.isJamming ? 8 : 0)
 
-                    // Normal / Blinking / Focusing / Sleeping
-                    Rectangle {
-                        visible: !mascotRoot.isHappy && mascotRoot.mood !== "overloaded"
-                        anchors.centerIn: parent
-                        width: 12
-                        height: (mascotRoot.blinking || mascotRoot.mood === "sleeping") ? 3 : (mascotRoot.mood === "focusing" ? 10 : 15)
-                        radius: 6
-                        color: "#0F172A"
-
-                        Rectangle {
-                            visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
-                            x: 3
-                            y: 2
-                            width: 4
-                            height: 4
-                            radius: 2
-                            color: "#FFFFFF"
-                        }
-                    }
-
-                    // Happy / Petted (^ ^)
-                    Text {
-                        visible: mascotRoot.isHappy
-                        anchors.centerIn: parent
-                        text: mascotRoot.mood === "petted" ? "◡" : "^"
-                        font.pixelSize: 18
-                        font.bold: true
-                        color: "#0F172A"
-                    }
-
-                    // Overloaded (> <)
-                    Text {
-                        visible: mascotRoot.mood === "overloaded"
-                        anchors.centerIn: parent
-                        text: ">"
-                        font.pixelSize: 16
-                        font.bold: true
-                        color: "#0F172A"
-                    }
-                }
-
-                // Right Eye (adapts to mood)
-                Item {
-                    x: 59
-                    y: 28
-                    width: 14
-                    height: 16
-
-                    Rectangle {
-                        visible: !mascotRoot.isHappy && mascotRoot.mood !== "overloaded" && mascotRoot.mood !== "jamming"
-                        anchors.centerIn: parent
-                        width: 12
-                        height: (mascotRoot.blinking || mascotRoot.mood === "sleeping") ? 3 : (mascotRoot.mood === "focusing" ? 10 : 15)
-                        radius: 6
-                        color: "#0F172A"
-
-                        Rectangle {
-                            visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
-                            x: 3
-                            y: 2
-                            width: 4
-                            height: 4
-                            radius: 2
-                            color: "#FFFFFF"
-                        }
-                    }
-
-                    // Jamming wink
-                    Text {
-                        visible: mascotRoot.mood === "jamming"
-                        anchors.centerIn: parent
-                        text: "◡"
-                        font.pixelSize: 18
-                        font.bold: true
-                        color: "#0F172A"
-                    }
-
-                    // Happy / Petted (^ ^)
-                    Text {
-                        visible: mascotRoot.isHappy
-                        anchors.centerIn: parent
-                        text: mascotRoot.mood === "petted" ? "◡" : "^"
-                        font.pixelSize: 18
-                        font.bold: true
-                        color: "#0F172A"
-                    }
-
-                    // Overloaded (> <)
-                    Text {
-                        visible: mascotRoot.mood === "overloaded"
-                        anchors.centerIn: parent
-                        text: "<"
-                        font.pixelSize: 16
-                        font.bold: true
-                        color: "#0F172A"
-                    }
-                }
-
-                // Blush cheeks
                 Rectangle {
-                    x: 13
-                    y: 45
+                    x: 4
+                    y: 0
+                    width: 10
+                    height: 24
+                    radius: 5
+                    color: mascotRoot.primaryColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2.5
+                }
+                Rectangle {
+                    x: mascotRoot.facingRight ? 2 : -2
+                    y: 21
+                    width: 17
+                    height: 11
+                    radius: 5.5
+                    color: mascotRoot.outlineColor()
+                }
+            }
+
+            // Left Arm
+            Item {
+                x: 34
+                y: 96
+                width: 14
+                height: 34
+                transformOrigin: Item.Top
+                rotation: {
+                    if (mascotRoot.isHappy) return 128 + Math.sin(mascotRoot.walkPhase * Math.PI * 2) * 16
+                    if (mascotRoot.isJamming) return 70 + mascotRoot.jamAngle
+                    if (mascotRoot.isWalking) return -mascotRoot.strideAngle
+                    if (mascotRoot.mood === "overloaded") return 34
+                    return 16
+                }
+
+                Rectangle {
+                    x: 2
+                    y: 0
+                    width: 10
+                    height: 26
+                    radius: 5
+                    color: mascotRoot.outfitColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2.5
+                }
+                Rectangle {
+                    x: 1
+                    y: 21
                     width: 12
-                    height: 7
-                    radius: 3.5
-                    color: "#FB7185"
-                    opacity: mascotRoot.isHappy ? 0.85 : 0.35
+                    height: 11
+                    radius: 5.5
+                    color: "#FFF1F2"
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2
                 }
-                Rectangle {
-                    x: 71
-                    y: 45
-                    width: 12
-                    height: 7
-                    radius: 3.5
-                    color: "#FB7185"
-                    opacity: mascotRoot.isHappy ? 0.85 : 0.35
+            }
+
+            // Right Arm
+            Item {
+                x: 112
+                y: 96
+                width: 14
+                height: 34
+                transformOrigin: Item.Top
+                rotation: {
+                    if (mascotRoot.isHappy) return -128 - Math.sin(mascotRoot.walkPhase * Math.PI * 2) * 16
+                    if (mascotRoot.isJamming) return -70 - mascotRoot.jamAngle
+                    if (mascotRoot.isWalking) return mascotRoot.strideAngle
+                    if (mascotRoot.mood === "overloaded") return -34
+                    return -16
                 }
 
-                // Mouth (adapts to mood)
-                Item {
+                Rectangle {
+                    x: 2
+                    y: 0
+                    width: 10
+                    height: 26
+                    radius: 5
+                    color: mascotRoot.outfitColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2.5
+                }
+                Rectangle {
+                    x: 1
+                    y: 21
+                    width: 12
+                    height: 11
+                    radius: 5.5
+                    color: "#FFF1F2"
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2
+                }
+            }
+
+            // Compact Chibi Torso / Hoodie
+            Rectangle {
+                x: 50
+                y: 92
+                width: 60
+                height: 46
+                radius: 20
+                color: mascotRoot.outfitColor()
+                border.color: mascotRoot.outlineColor()
+                border.width: 2.5
+
+                Behavior on color { ColorAnimation { duration: 220 } }
+
+                // Collar / Hoodie Ribbon
+                Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 48
+                    y: 4
                     width: 24
-                    height: 14
+                    height: 10
+                    radius: 5
+                    color: "#FFFFFF"
+                    opacity: 0.7
+                }
+            }
 
-                    // Smile / Happy / Break
-                    Text {
-                        visible: mascotRoot.mood === "idle" || mascotRoot.mood === "walking" || mascotRoot.mood === "break_time"
-                        anchors.centerIn: parent
-                        text: "◡"
-                        font.pixelSize: 14
-                        font.bold: true
-                        color: "#0F172A"
-                    }
+            // Halo Accessory
+            Rectangle {
+                visible: mascotRoot.accessory === "halo"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 4
+                width: 48
+                height: 12
+                radius: 6
+                color: "transparent"
+                border.color: "#FBBF24"
+                border.width: 3
+            }
 
-                    // Big grin (happy) or cat mouth (petted)
-                    Text {
-                        visible: mascotRoot.mood === "happy" || mascotRoot.mood === "petted"
-                        anchors.centerIn: parent
-                        text: mascotRoot.mood === "petted" ? "ω" : "▽"
-                        font.pixelSize: 14
-                        font.bold: true
-                        color: "#0F172A"
-                    }
+            // Skin-specific Ears / Antennae
+            Item {
+                visible: mascotRoot.skin === "cat" || mascotRoot.skin === "fox"
+                x: 34
+                y: 14
+                width: 28
+                height: 32
+                rotation: -16
+                Rectangle {
+                    anchors.fill: parent
+                    radius: mascotRoot.skin === "fox" ? 6 : 12
+                    color: mascotRoot.primaryColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2.5
+                }
+                Rectangle {
+                    x: 6; y: 7; width: 14; height: 18; radius: 6
+                    color: mascotRoot.accentColor()
+                    opacity: 0.55
+                }
+            }
+            Item {
+                visible: mascotRoot.skin === "cat" || mascotRoot.skin === "fox"
+                x: 98
+                y: 14
+                width: 28
+                height: 32
+                rotation: 16
+                Rectangle {
+                    anchors.fill: parent
+                    radius: mascotRoot.skin === "fox" ? 6 : 12
+                    color: mascotRoot.primaryColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2.5
+                }
+                Rectangle {
+                    x: 8; y: 7; width: 14; height: 18; radius: 6
+                    color: mascotRoot.accentColor()
+                    opacity: 0.55
+                }
+            }
 
-                    // Singing (jamming)
+            // Spirit Side Tufts
+            Rectangle {
+                visible: mascotRoot.skin === "spirit"
+                x: 22; y: 42; width: 22; height: 22; radius: 11
+                color: mascotRoot.accentColor()
+                border.color: mascotRoot.outlineColor()
+                border.width: 2.5
+            }
+            Rectangle {
+                visible: mascotRoot.skin === "spirit"
+                x: 116; y: 42; width: 22; height: 22; radius: 11
+                color: mascotRoot.accentColor()
+                border.color: mascotRoot.outlineColor()
+                border.width: 2.5
+            }
+
+            // Bot Antenna
+            Item {
+                visible: mascotRoot.skin === "bot"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 6
+                width: 14
+                height: 22
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 8; width: 4; height: 14; color: mascotRoot.outlineColor()
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 0; width: 12; height: 12; radius: 6
+                    color: mascotRoot.accentColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2
+                }
+            }
+
+            // Chibi Head
+            Rectangle {
+                id: headRect
+                x: 32
+                y: 24
+                width: 96
+                height: 78
+                radius: 38
+                color: mascotRoot.skin === "bot" ? "#E2E8F0" : "#FFF5F7"
+                border.color: mascotRoot.outlineColor()
+                border.width: 2.5
+
+                // Bangs / Hair Fringe
+                Rectangle {
+                    x: 8
+                    y: -1
+                    width: 80
+                    height: 26
+                    radius: 16
+                    color: mascotRoot.primaryColor()
+                    border.color: mascotRoot.outlineColor()
+                    border.width: 2
+                }
+
+                // Headphones Accessory
+                Item {
+                    visible: mascotRoot.accessory === "headphones"
+                    anchors.fill: parent
                     Rectangle {
-                        visible: mascotRoot.mood === "jamming"
-                        anchors.centerIn: parent
-                        width: 9
-                        height: 9
-                        radius: 4.5
-                        color: "#0F172A"
+                        x: -6; y: 24; width: 12; height: 30; radius: 6
+                        color: mascotRoot.accentColor()
+                        border.color: mascotRoot.outlineColor(); border.width: 2
+                    }
+                    Rectangle {
+                        x: parent.width - 6; y: 24; width: 12; height: 30; radius: 6
+                        color: mascotRoot.accentColor()
+                        border.color: mascotRoot.outlineColor(); border.width: 2
+                    }
+                }
+
+                // Bow Accessory
+                Item {
+                    visible: mascotRoot.accessory === "bow"
+                    x: 68; y: 2; width: 24; height: 14
+                    Rectangle { x: 0; y: 2; width: 11; height: 10; radius: 4; color: "#F43F5E"; border.color: mascotRoot.outlineColor(); border.width: 1.5 }
+                    Rectangle { x: 13; y: 2; width: 11; height: 10; radius: 4; color: "#F43F5E"; border.color: mascotRoot.outlineColor(); border.width: 1.5 }
+                    Rectangle { x: 9; y: 4; width: 6; height: 6; radius: 3; color: "#FDA4AF" }
+                }
+
+                // Expressive Anime Face Group
+                Item {
+                    x: mascotRoot.faceShiftX
+                    y: 0
+                    width: parent.width
+                    height: parent.height
+                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutQuad } }
+
+                    // Brows
+                    Rectangle {
+                        visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "overloaded"
+                        x: 20; y: 26; width: 16; height: 3; radius: 1.5
+                        rotation: mascotRoot.mood === "focusing" ? 14 : -18
+                        color: mascotRoot.outlineColor()
+                    }
+                    Rectangle {
+                        visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "overloaded"
+                        x: 60; y: 26; width: 16; height: 3; radius: 1.5
+                        rotation: mascotRoot.mood === "focusing" ? -14 : 18
+                        color: mascotRoot.outlineColor()
                     }
 
-                    // Focused / Sleeping / Overloaded
-                    Rectangle {
-                        visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "sleeping" || mascotRoot.mood === "overloaded"
-                        anchors.centerIn: parent
-                        width: mascotRoot.mood === "sleeping" ? 6 : 12
-                        height: mascotRoot.mood === "overloaded" ? 6 : 3.5
-                        radius: 2
-                        color: "#0F172A"
+                    // Left Eye
+                    Item {
+                        x: 20; y: 31; width: 16; height: 20
+
+                        Rectangle {
+                            visible: !mascotRoot.isHappy && mascotRoot.mood !== "overloaded"
+                            anchors.centerIn: parent
+                            width: 14
+                            height: (mascotRoot.blinking || mascotRoot.mood === "sleeping") ? 3 : (mascotRoot.mood === "focusing" ? 14 : 18)
+                            radius: 7
+                            color: "#0F172A"
+
+                            Rectangle {
+                                visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 2
+                                width: 10; height: 6; radius: 4
+                                color: mascotRoot.accentColor()
+                                opacity: 0.85
+                            }
+                            Rectangle {
+                                visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
+                                x: 3; y: 3; width: 5; height: 5; radius: 2.5; color: "#FFFFFF"
+                            }
+                            Rectangle {
+                                visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
+                                x: 8; y: 9; width: 2.5; height: 2.5; radius: 1.25; color: "#FFFFFF"
+                            }
+                        }
+
+                        Text {
+                            visible: mascotRoot.isHappy
+                            anchors.centerIn: parent
+                            text: mascotRoot.mood === "petted" ? "◡" : "^"
+                            font.pixelSize: 19; font.bold: true; color: mascotRoot.outlineColor()
+                        }
+                        Text {
+                            visible: mascotRoot.mood === "overloaded"
+                            anchors.centerIn: parent
+                            text: ">"
+                            font.pixelSize: 17; font.bold: true; color: mascotRoot.outlineColor()
+                        }
+                    }
+
+                    // Right Eye
+                    Item {
+                        x: 60; y: 31; width: 16; height: 20
+
+                        Rectangle {
+                            visible: !mascotRoot.isHappy && mascotRoot.mood !== "overloaded" && mascotRoot.mood !== "jamming"
+                            anchors.centerIn: parent
+                            width: 14
+                            height: (mascotRoot.blinking || mascotRoot.mood === "sleeping") ? 3 : (mascotRoot.mood === "focusing" ? 14 : 18)
+                            radius: 7
+                            color: "#0F172A"
+
+                            Rectangle {
+                                visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 2
+                                width: 10; height: 6; radius: 4
+                                color: mascotRoot.accentColor()
+                                opacity: 0.85
+                            }
+                            Rectangle {
+                                visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
+                                x: 3; y: 3; width: 5; height: 5; radius: 2.5; color: "#FFFFFF"
+                            }
+                            Rectangle {
+                                visible: !mascotRoot.blinking && mascotRoot.mood !== "sleeping"
+                                x: 8; y: 9; width: 2.5; height: 2.5; radius: 1.25; color: "#FFFFFF"
+                            }
+                        }
+
+                        Text {
+                            visible: mascotRoot.mood === "jamming" || mascotRoot.mood === "petted"
+                            anchors.centerIn: parent
+                            text: "◡"
+                            font.pixelSize: 19; font.bold: true; color: mascotRoot.outlineColor()
+                        }
+                        Text {
+                            visible: mascotRoot.mood === "happy"
+                            anchors.centerIn: parent
+                            text: "^"
+                            font.pixelSize: 19; font.bold: true; color: mascotRoot.outlineColor()
+                        }
+                        Text {
+                            visible: mascotRoot.mood === "overloaded"
+                            anchors.centerIn: parent
+                            text: "<"
+                            font.pixelSize: 17; font.bold: true; color: mascotRoot.outlineColor()
+                        }
+                    }
+
+                    // Glasses Accessory
+                    Item {
+                        visible: mascotRoot.accessory === "glasses"
+                        anchors.fill: parent
+                        Rectangle { x: 16; y: 29; width: 24; height: 22; radius: 11; color: "transparent"; border.color: "#334155"; border.width: 2 }
+                        Rectangle { x: 56; y: 29; width: 24; height: 22; radius: 11; color: "transparent"; border.color: "#334155"; border.width: 2 }
+                        Rectangle { x: 40; y: 38; width: 16; height: 2; color: "#334155" }
+                    }
+
+                    // Rosy Cheeks
+                    Rectangle { x: 13; y: 49; width: 12; height: 6; radius: 3; color: "#FB7185"; opacity: mascotRoot.isHappy ? 0.85 : 0.45 }
+                    Rectangle { x: 71; y: 49; width: 12; height: 6; radius: 3; color: "#FB7185"; opacity: mascotRoot.isHappy ? 0.85 : 0.45 }
+
+                    // Mouth
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 52
+                        width: 24
+                        height: 14
+
+                        Text {
+                            visible: mascotRoot.mood === "idle" || mascotRoot.mood === "walking" || mascotRoot.mood === "break_time"
+                            anchors.centerIn: parent
+                            text: "◡"
+                            font.pixelSize: 14; font.bold: true; color: mascotRoot.outlineColor()
+                        }
+                        Text {
+                            visible: mascotRoot.mood === "happy" || mascotRoot.mood === "petted"
+                            anchors.centerIn: parent
+                            text: mascotRoot.mood === "petted" ? "ω" : "▽"
+                            font.pixelSize: 14; font.bold: true; color: mascotRoot.outlineColor()
+                        }
+                        Rectangle {
+                            visible: mascotRoot.mood === "jamming"
+                            anchors.centerIn: parent
+                            width: 8; height: 8; radius: 4; color: mascotRoot.outlineColor()
+                        }
+                        Rectangle {
+                            visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "sleeping" || mascotRoot.mood === "overloaded"
+                            anchors.centerIn: parent
+                            width: mascotRoot.mood === "sleeping" ? 6 : 11
+                            height: mascotRoot.mood === "overloaded" ? 6 : 3
+                            radius: 2
+                            color: mascotRoot.outlineColor()
+                        }
                     }
                 }
             }
-        }
 
-        // Mood status badge (top-right)
-        Rectangle {
-            visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "jamming" || mascotRoot.mood === "overloaded" || mascotRoot.mood === "sleeping" || mascotRoot.mood === "petted"
-            x: 102
-            y: 12
-            width: 26
-            height: 26
-            radius: 13
-            color: "#0F172A"
-            border.color: "#E2E8F0"
-            border.width: 1.5
+            // Status Badge
+            Rectangle {
+                visible: mascotRoot.mood === "focusing" || mascotRoot.mood === "jamming" || mascotRoot.mood === "overloaded" || mascotRoot.mood === "sleeping" || mascotRoot.mood === "petted"
+                x: 118
+                y: 12
+                width: 24
+                height: 24
+                radius: 12
+                color: "#0F172A"
+                border.color: "#E2E8F0"
+                border.width: 1.5
 
-            Text {
-                anchors.centerIn: parent
-                color: mascotRoot.mood === "petted" ? "#FB7185" : "#F8FAFC"
-                font.pixelSize: 13
-                text: {
-                    if (mascotRoot.mood === "focusing") return "⏱"
-                    if (mascotRoot.mood === "jamming") return "♪"
-                    if (mascotRoot.mood === "overloaded") return "!"
-                    if (mascotRoot.mood === "sleeping") return "z"
-                    if (mascotRoot.mood === "petted") return "♥"
-                    return ""
+                Text {
+                    anchors.centerIn: parent
+                    color: mascotRoot.mood === "petted" ? "#FB7185" : "#F8FAFC"
+                    font.pixelSize: 12
+                    text: {
+                        if (mascotRoot.mood === "focusing") return "⏱"
+                        if (mascotRoot.mood === "jamming") return "♪"
+                        if (mascotRoot.mood === "overloaded") return "!"
+                        if (mascotRoot.mood === "sleeping") return "z"
+                        if (mascotRoot.mood === "petted") return "♥"
+                        return ""
+                    }
                 }
             }
         }

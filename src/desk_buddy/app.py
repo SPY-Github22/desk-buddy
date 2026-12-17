@@ -63,13 +63,19 @@ def main() -> int:
             tray_ref[0].show_message(title, body)
 
     notifier = NotificationClient(fallback=_tray_fallback)
-    bridge = CompanionBridge(notifier=notifier)
+    proc_monitor = ProcMonitor()
+    mpris_watcher = MPRISWatcher()
+    bridge = CompanionBridge(
+        notifier=notifier,
+        mpris=mpris_watcher,
+        proc_monitor=proc_monitor,
+    )
 
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("buddy", bridge)
 
-    qml_path = Path(__file__).resolve().parent / "qml" / "Main.qml"
-    engine.load(QUrl.fromLocalFile(str(qml_path)))
+    qml_dir = Path(__file__).resolve().parent / "qml"
+    engine.load(QUrl.fromLocalFile(str(qml_dir / "Main.qml")))
     if not engine.rootObjects():
         return 1
 
@@ -87,17 +93,42 @@ def main() -> int:
     def _update_mask() -> None:
         bx = int(round(bridge.buddyX))
         by = int(round(bridge.buddyY))
-        region = QRegion(QRect(bx + 54, by + 80, 152, 166))
+        s = bridge.buddyScale
+        mascot_w = int(round(160 * s))
+        mascot_h = int(round(176 * s))
+        mascot_x = bx + (bridge.STAGE_WIDTH - mascot_w) // 2
+        mascot_y = by + 82
+        region = QRegion(QRect(mascot_x, mascot_y, mascot_w, mascot_h))
+
         if bridge.bubbleVisible:
-            bubble_y = by + (242 if by < 0 else 2)
-            region = region.united(QRect(bx + 8, bubble_y, 244, 82))
+            bubble_y = by + (mascot_y - by + mascot_h + 4 if by < 0 else 2)
+            region = region.united(QRect(bx + 12, bubble_y, 256, 82))
         if bridge.hovered or bridge.timerRunning:
-            pill_y = by + (242 if not (bridge.bubbleVisible and by < 0) else 326)
-            region = region.united(QRect(bx + 36, pill_y, 188, 46))
+            pill_y = by + 82 + mascot_h + 4
+            region = region.united(QRect(bx + 36, pill_y, 208, 46))
+        if bridge.drawerVisible:
+            drawer_y = by + 82 + mascot_h + 52
+            region = region.united(QRect(bx + 10, drawer_y, 260, 175))
         window.setMask(region)
 
     bridge.maskUpdateRequested.connect(_update_mask)
     _update_mask()
+
+    settings_window_ref: list[object] = []
+
+    def _open_settings() -> None:
+        if settings_window_ref:
+            win = settings_window_ref[0]
+            win.setProperty("visible", True)
+            win.requestActivate()
+            return
+        engine.load(QUrl.fromLocalFile(str(qml_dir / "SettingsDialog.qml")))
+        if len(engine.rootObjects()) > 1:
+            win = engine.rootObjects()[-1]
+            settings_window_ref.append(win)
+            win.setProperty("visible", True)
+
+    bridge.settingsOpenRequested.connect(_open_settings)
 
     def _set_visible(visible: bool) -> None:
         window.setProperty("visible", visible)
@@ -123,6 +154,8 @@ def main() -> int:
         on_toggle_mute=bridge.toggleMute,
         on_toggle_walk=bridge.toggleWalk,
         on_toggle_pin=_toggle_pin,
+        on_open_settings=_open_settings,
+        on_toggle_drawer=bridge.toggleDrawer,
         initial_pin_state=is_kwin_rule_installed(),
         on_quit=app.quit,
     )
@@ -136,11 +169,9 @@ def main() -> int:
     )
     dbus_service.register()
 
-    proc_monitor = ProcMonitor()
     proc_monitor.load_updated.connect(bridge.on_load_updated)
     proc_monitor.start()
 
-    mpris_watcher = MPRISWatcher()
     mpris_watcher.playback_changed.connect(bridge.on_playback_changed)
     mpris_watcher.start()
 

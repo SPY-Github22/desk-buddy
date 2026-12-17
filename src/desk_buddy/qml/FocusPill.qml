@@ -10,10 +10,11 @@ Rectangle {
 
     signal toggleClicked()
     signal resetClicked()
+    signal drawerClicked()
 
     visible: opacity > 0.01
     opacity: shown ? 1.0 : 0.0
-    width: 176
+    width: 204
     height: 36
     radius: 18
     color: "#E60F172A"
@@ -27,8 +28,8 @@ Rectangle {
     RowLayout {
         anchors.fill: parent
         anchors.leftMargin: 10
-        anchors.rightMargin: 8
-        spacing: 6
+        anchors.rightMargin: 6
+        spacing: 5
 
         Text {
             text: pill.phase === "focus" ? "FOCUS" : "BREAK"
@@ -47,47 +48,30 @@ Rectangle {
         }
 
         Rectangle {
-            width: 28
-            height: 28
-            radius: 14
+            width: 26
+            height: 26
+            radius: 13
             color: toggleArea.containsMouse ? "#334155" : "#1E293B"
-
-            Text {
-                anchors.centerIn: parent
-                text: pill.running ? "❚❚" : "▶"
-                color: "#F8FAFC"
-                font.pixelSize: 10
-            }
-
-            MouseArea {
-                id: toggleArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: pill.toggleClicked()
-            }
+            Text { anchors.centerIn: parent; text: pill.running ? "❚❚" : "▶"; color: "#F8FAFC"; font.pixelSize: 10 }
+            MouseArea { id: toggleArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.toggleClicked() }
         }
 
         Rectangle {
-            width: 28
-            height: 28
-            radius: 14
+            width: 26
+            height: 26
+            radius: 13
             color: resetArea.containsMouse ? "#334155" : "#1E293B"
+            Text { anchors.centerIn: parent; text: "↺"; color: "#CBD5E1"; font.pixelSize: 12 }
+            MouseArea { id: resetArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.resetClicked() }
+        }
 
-            Text {
-                anchors.centerIn: parent
-                text: "↺"
-                color: "#CBD5E1"
-                font.pixelSize: 12
-            }
-
-            MouseArea {
-                id: resetArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: pill.resetClicked()
-            }
+        Rectangle {
+            width: 26
+            height: 26
+            radius: 13
+            color: drawerArea.containsMouse ? "#334155" : "#1E293B"
+            Text { anchors.centerIn: parent; text: "☰"; color: "#38BDF8"; font.pixelSize: 11 }
+            MouseArea { id: drawerArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.drawerClicked() }
         }
     }
 }

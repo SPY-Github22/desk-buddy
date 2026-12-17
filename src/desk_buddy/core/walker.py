@@ -27,6 +27,7 @@ class DesktopWalker:
         self.is_walking = False
         self.enabled = True
         self.paused = False
+        self.move_mode = "wander"  # "wander" | "bottom_patrol" | "sit"
 
         self._speed = speed_px_per_sec
         self._clock = clock
@@ -65,6 +66,20 @@ class DesktopWalker:
         self.enabled = enabled
         if not enabled:
             self.is_walking = False
+
+    def set_move_mode(self, mode: str) -> None:
+        """Set movement mode ('wander', 'bottom_patrol', or 'sit')."""
+        self.move_mode = mode if mode in ("wander", "bottom_patrol", "sit") else "wander"
+        self.enabled = self.move_mode != "sit"
+        if not self.enabled:
+            self.is_walking = False
+        elif self.move_mode == "bottom_patrol":
+            self.y = self._max_y
+            self.target_y = self._max_y
+
+    def set_speed(self, speed_px_per_sec: float) -> None:
+        """Update walking speed in pixels per second."""
+        self._speed = max(20.0, min(150.0, float(speed_px_per_sec)))
 
     def set_paused(self, paused: bool) -> None:
         """Temporarily pause wandering (e.g. while dragging or sleeping)."""
@@ -112,13 +127,20 @@ class DesktopWalker:
             self._next_move_at = self._clock() + 3.0
             return
 
-        delta_x = self._rng.uniform(-260.0, 260.0)
-        delta_y = self._rng.uniform(-110.0, 110.0)
-        tx = self._clamp(self.x + delta_x, self._min_x, self._max_x)
-        ty = self._clamp(self.y + delta_y, self._min_y, self._max_y)
-        if math.hypot(tx - self.x, ty - self.y) < 25.0:
-            tx = self._rng.uniform(self._min_x, self._max_x)
-            ty = self._rng.uniform(self._min_y, self._max_y)
+        if self.move_mode == "bottom_patrol":
+            delta_x = self._rng.uniform(-340.0, 340.0)
+            tx = self._clamp(self.x + delta_x, self._min_x, self._max_x)
+            if abs(tx - self.x) < 25.0:
+                tx = self._rng.uniform(self._min_x, self._max_x)
+            ty = self._max_y
+        else:
+            delta_x = self._rng.uniform(-260.0, 260.0)
+            delta_y = self._rng.uniform(-110.0, 110.0)
+            tx = self._clamp(self.x + delta_x, self._min_x, self._max_x)
+            ty = self._clamp(self.y + delta_y, self._min_y, self._max_y)
+            if math.hypot(tx - self.x, ty - self.y) < 25.0:
+                tx = self._rng.uniform(self._min_x, self._max_x)
+                ty = self._rng.uniform(self._min_y, self._max_y)
 
         self.target_x = tx
         self.target_y = ty

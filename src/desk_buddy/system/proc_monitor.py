@@ -49,6 +49,25 @@ def parse_meminfo(content: str) -> float:
     return round(used_ratio * 100.0, 1)
 
 
+def read_battery_percent(power_supply_dir: Path | None = None) -> int:
+    """Return battery percentage (0-100) or -1 if no battery is present."""
+    base = power_supply_dir or Path("/sys/class/power_supply")
+    if not base.exists():
+        return -1
+    try:
+        for entry in sorted(base.iterdir()):
+            if not entry.name.startswith("BAT"):
+                continue
+            cap_file = entry / "capacity"
+            if cap_file.exists():
+                raw = cap_file.read_text(encoding="utf-8").strip()
+                if raw.isdigit():
+                    return max(0, min(100, int(raw)))
+    except OSError:
+        return -1
+    return -1
+
+
 @dataclass
 class LoadThresholds:
     """Thresholds for triggering high-load companion reactions."""
@@ -59,9 +78,9 @@ class LoadThresholds:
 
 
 class ProcMonitor(QObject):
-    """Polls /proc/stat and /proc/meminfo on a timer."""
+    """Polls /proc/stat, /proc/meminfo, and battery capacity on a timer."""
 
-    load_updated = Signal(float, float, bool)  # cpu_pct, mem_pct, overloaded
+    load_updated = Signal(float, float, bool, int)  # cpu_pct, mem_pct, overloaded, battery_pct
 
     def __init__(
         self,
@@ -78,6 +97,14 @@ class ProcMonitor(QObject):
         self._timer = QTimer(self)
         self._timer.setInterval(interval_ms)
         self._timer.timeout.connect(self.poll)
+
+    def set_thresholds(self, cpu_percent: float, mem_percent: float) -> None:
+        """Update overload thresholds dynamically."""
+        self._thresholds = LoadThresholds(
+            cpu_percent=cpu_percent,
+            mem_percent=mem_percent,
+            consecutive_polls=self._thresholds.consecutive_polls,
+        )
 
     def start(self) -> None:
         """Prime baseline and begin periodic polling."""
@@ -122,4 +149,5 @@ class ProcMonitor(QObject):
         )
         self._high_streak = self._high_streak + 1 if is_high else 0
         overloaded = self._high_streak >= self._thresholds.consecutive_polls
-        self.load_updated.emit(cpu_pct, mem_pct, overloaded)
+        battery_pct = read_battery_percent()
+        self.load_updated.emit(cpu_pct, mem_pct, overloaded, battery_pct)

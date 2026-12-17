@@ -19,29 +19,23 @@ Window {
         id: buddyStage
         x: buddy.buddyX
         y: buddy.buddyY
-        width: 260
-        height: 290
+        width: 280
+        height: 520
 
         HoverHandler {
             id: stageHover
             onHoveredChanged: buddy.setHovered(hovered)
         }
 
-        SpeechBubble {
-            id: speechBubble
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: buddy.buddyY < 0 ? 244 : 6
-            text: buddy.quipText
-            shown: buddy.bubbleVisible
-            onClicked: buddy.dismissBubble()
-        }
-
         Mascot {
             id: mascot
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 84
+            y: 84
             mood: buddy.mood
+            skin: buddy.skin
+            theme: buddy.theme
+            accessory: buddy.accessory
+            scaleFactor: buddy.buddyScale
             facingRight: buddy.facingRight
 
             MouseArea {
@@ -100,25 +94,59 @@ Window {
             }
         }
 
+        SpeechBubble {
+            id: speechBubble
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: buddy.buddyY < 0 ? (84 + mascot.height + 4) : 6
+            text: buddy.quipText
+            shown: buddy.bubbleVisible
+            onClicked: buddy.dismissBubble()
+        }
+
         FocusPill {
             id: focusPill
             anchors.horizontalCenter: parent.horizontalCenter
-            y: (buddy.bubbleVisible && buddy.buddyY < 0) ? 328 : 246
+            y: (buddy.bubbleVisible && buddy.buddyY < 0) ? (84 + mascot.height + 86) : (84 + mascot.height + 6)
             timerText: buddy.timerText
             running: buddy.timerRunning
             phase: buddy.focusPhase
-            shown: buddy.hovered || buddy.timerRunning
+            shown: buddy.hovered || buddy.timerRunning || buddy.drawerVisible
             onToggleClicked: buddy.toggleFocus()
             onResetClicked: buddy.resetFocus()
+            onDrawerClicked: buddy.toggleDrawer()
+        }
+
+        QuickDrawer {
+            id: quickDrawer
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 84 + mascot.height + 50
+            musicTrack: buddy.musicTrack
+            musicPlaying: buddy.musicPlaying
+            cpuPercent: buddy.cpuPercent
+            memPercent: buddy.memPercent
+            batteryPercent: buddy.batteryPercent
+            noteText: buddy.quickNote
+            shown: buddy.drawerVisible
+            onMediaCommand: function(cmd) { buddy.mediaCommand(cmd) }
+            onNoteEdited: function(txt) { buddy.saveQuickNote(txt) }
+            onOpenSettings: buddy.openSettings()
         }
 
         Menu {
             id: contextMenu
             MenuItem {
+                text: "Quick Utility Panel"
+                onTriggered: buddy.toggleDrawer()
+            }
+            MenuItem {
+                text: "Customize..."
+                onTriggered: buddy.openSettings()
+            }
+            MenuSeparator {}
+            MenuItem {
                 text: buddy.walkEnabled ? "Pause Walking" : "Walk Around"
                 onTriggered: buddy.toggleWalk()
             }
-            MenuSeparator {}
             MenuItem {
                 text: buddy.timerRunning ? "Pause Focus" : "Start Focus"
                 onTriggered: buddy.toggleFocus()

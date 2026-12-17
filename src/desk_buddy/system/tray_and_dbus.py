@@ -38,6 +38,8 @@ class TrayController(QObject):
         on_toggle_mute: Callable[[], bool],
         on_toggle_walk: Callable[[], bool],
         on_toggle_pin: Callable[[], bool],
+        on_open_settings: Callable[[], None],
+        on_toggle_drawer: Callable[[], None],
         initial_pin_state: bool,
         on_quit: Callable[[], None],
         parent: QObject | None = None,
@@ -49,6 +51,12 @@ class TrayController(QObject):
         menu = QMenu()
         self._show_action = QAction("Show / Hide Companion", menu)
         self._show_action.triggered.connect(on_toggle_visible)
+
+        self._drawer_action = QAction("Quick Utility Panel", menu)
+        self._drawer_action.triggered.connect(on_toggle_drawer)
+
+        self._settings_action = QAction("Customize...", menu)
+        self._settings_action.triggered.connect(on_open_settings)
 
         self._focus_action = QAction("Start / Pause Focus", menu)
         self._focus_action.triggered.connect(on_toggle_focus)
@@ -89,6 +97,8 @@ class TrayController(QObject):
         self._quit_action.triggered.connect(on_quit)
 
         menu.addAction(self._show_action)
+        menu.addAction(self._drawer_action)
+        menu.addAction(self._settings_action)
         menu.addAction(self._walk_action)
         menu.addAction(self._pin_action)
         menu.addSeparator()

@@ -15,6 +15,7 @@ class MPRISWatcher(QObject):
         super().__init__(parent)
         self._last_playing: bool | None = None
         self._last_track: str = ""
+        self._active_service: str = ""
         self._timer = QTimer(self)
         self._timer.setInterval(interval_ms)
         self._timer.timeout.connect(self.poll)
@@ -46,13 +47,37 @@ class MPRISWatcher(QObject):
             return
 
         players = [n for n in names_reply.value() if n.startswith("org.mpris.MediaPlayer2.")]
+        first_valid = players[0] if players else ""
         for service in players:
             playing, label = self._read_player(bus, service)
             if playing:
+                self._active_service = service
                 self._emit_if_changed(True, label)
                 return
 
+        self._active_service = first_valid
         self._emit_if_changed(False, "")
+
+    def send_command(self, method: str) -> bool:
+        """Invoke PlayPause, Next, or Previous on the active MPRIS2 player."""
+        if method not in ("PlayPause", "Next", "Previous"):
+            return False
+        bus = QDBusConnection.sessionBus()
+        if not bus.isConnected() or not self._active_service:
+            return False
+        iface = QDBusInterface(
+            self._active_service,
+            "/org/mpris/MediaPlayer2",
+            "org.mpris.MediaPlayer2.Player",
+            bus,
+        )
+        if not iface.isValid():
+            return False
+        reply = iface.call(method)
+        ok = reply.type() != QDBusMessage.MessageType.ErrorMessage
+        if ok:
+            self.poll()
+        return ok
 
     @staticmethod
     def _read_player(bus: QDBusConnection, service: str) -> tuple[bool, str]:
